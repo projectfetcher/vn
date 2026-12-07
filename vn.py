@@ -36,10 +36,6 @@ except ImportError:
     _ST_AVAILABLE = False
 
 # ── Optional: language-tool for grammar correction ────────────────────────
-try:
-    import language_tool_python
-
-# --- Internal bot auth header (added for Cloudflare Bot Fight Mode allowlist) ---
 INTERNAL_BOT_KEY = os.environ.get("INTERNAL_BOT_KEY", "")
 if INTERNAL_BOT_KEY:
     _wp_host_hint = os.environ.get("WP_BASE_URL", "").split("//")[-1].split("/")[0]
@@ -52,6 +48,10 @@ if INTERNAL_BOT_KEY:
         return _orig_session_request(self, method, url, *args, **kwargs)
     requests.Session.request = _internal_auth_patched_request
     _LT_AVAILABLE = True
+try:
+    import language_tool_python
+
+# --- Internal bot auth header (added for Cloudflare Bot Fight Mode allowlist) ---
 except ImportError:
     _LT_AVAILABLE = False
 
