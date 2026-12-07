@@ -12,6 +12,43 @@ Pipeline:
   6. Track processed jobs in a local CSV tracker
   7. Save raw scraped data to CSV + XLSX
 """
+# ── RELATIVE_URL_SHIM_V1 (added automatically) ─────────────────────────────────
+# Completes relative links such as "/jobs/x/" using the website being scraped.
+import os as _ru_os, re as _ru_re
+import requests as _ru_requests
+from urllib.parse import urlparse as _ru_urlparse, urljoin as _ru_urljoin
+
+_RU_SKIP_HOSTS = {"api.mistral.ai", "api.languagetool.org", "languagetool.org",
+                  "docs.google.com", "github.com", "api.github.com"}
+_RU_STATE = {"origin": None}
+try:
+    _ru_wp_host = _ru_urlparse(_ru_os.environ.get("WP_BASE_URL", "")).netloc
+    if _ru_wp_host:
+        _RU_SKIP_HOSTS.add(_ru_wp_host)
+except Exception:
+    pass
+_ru_orig_request = _ru_requests.sessions.Session.request
+
+def _ru_request(self, method, url, *args, **kwargs):
+    try:
+        if isinstance(url, str) and url.strip():
+            u = url.strip()
+            if u.startswith("//"):
+                url = "https:" + u
+            elif _ru_re.match(r"^https?://", u, _ru_re.I):
+                p = _ru_urlparse(u)
+                if (_RU_STATE["origin"] is None and p.netloc and p.netloc not in _RU_SKIP_HOSTS
+                        and "/wp-json" not in p.path):
+                    _RU_STATE["origin"] = p.scheme + "://" + p.netloc
+            elif not _ru_re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*:", u) and _RU_STATE["origin"]:
+                url = _ru_urljoin(_RU_STATE["origin"] + "/", u)
+    except Exception:
+        pass
+    return _ru_orig_request(self, method, url, *args, **kwargs)
+
+_ru_requests.sessions.Session.request = _ru_request
+# ── end RELATIVE_URL_SHIM_V1 ───────────────────────────────────────────────────
+
 
 import os
 import re
