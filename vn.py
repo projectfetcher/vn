@@ -1809,6 +1809,7 @@ def main():
             processed_raw.add(row["url"])
         time.sleep(DELAY)
 
+    pd.DataFrame(raw_records, columns=APPSCRIPT_COLUMNS).to_csv("jobs.csv", index=False, encoding="utf-8")
     if not raw_records:
         log.info("No new jobs scraped.")
     else:
@@ -1824,6 +1825,7 @@ def main():
         else:
             combined = new_df
 
+        combined = combined.reindex(columns=APPSCRIPT_COLUMNS)
         combined.to_csv(OUTPUT_CSV, index=False, encoding="utf-8-sig",
                         quoting=csv.QUOTE_ALL)
         log.info(f"Wrote {OUTPUT_CSV} ({len(combined)} rows total)")
