@@ -89,6 +89,7 @@ jobs:
         with:
           name: careerone-jobs
           path: |
+            jobs.csv
             
             careerone_processed_ids.csv
           if-no-files-found: ignore
