@@ -29,6 +29,20 @@ except Exception:
     pass
 _ru_orig_request = _ru_requests.sessions.Session.request
 
+
+
+def application_markup(value):
+    from html import escape
+
+    value = str(value or "").strip()
+    if re.fullmatch(r"[\w.+%\-]+@[\w.\-]+\.[A-Za-z]{2,}", value):
+        target, label = f"mailto:{value}", "Email your application"
+    elif re.fullmatch(r"https?://[^\s/]+(?:/[^\s]*)?", value):
+        target, label = value, "Open the application page"
+    else:
+        return ""
+    return f'<p><strong>How to apply</strong><br><a href="{escape(target, quote=True)}">{label}</a></p>'
+
 def _ru_request(self, method, url, *args, **kwargs):
     try:
         if isinstance(url, str) and url.strip():
@@ -1263,7 +1277,7 @@ def save_job(row: pd.Series, title: str, description: str) -> tuple:
                                            job_type_s.replace("-", " ").title())
     payload = {
         "title":   title,
-        "content": description,
+        "content": description + application_markup(application),
         "status":  "publish",
         "featured_media": attachment_id or 0,
         "meta": {
