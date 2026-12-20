@@ -888,6 +888,8 @@ def mistral_generate(prompt: str, max_tokens: int = 400, temperature: float = 0.
     if not MISTRAL_API_KEY:
         log.warning("MISTRAL_API_KEY not set — skipping paraphrase")
         return ""
+    if getattr(mistral_generate, "unavailable", False):
+        return ""
     try:
         response = requests.post(
             MISTRAL_URL,
@@ -903,6 +905,8 @@ def mistral_generate(prompt: str, max_tokens: int = 400, temperature: float = 0.
             },
             timeout=30,
         )
+        if response.status_code in (401, 402, 403, 429):
+            mistral_generate.unavailable = True
         response.raise_for_status()
         return response.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
@@ -1313,6 +1317,9 @@ def save_job(row: pd.Series, title: str, description: str) -> tuple:
                               timeout=20, allow_redirects=False)
             r.raise_for_status()
             post = r.json()
+            if not post.get("id") or post.get("status") != "publish":
+                log.error("WordPress did not confirm publication")
+                return None, None
             log.info(f"✅ Job posted: '{title}' → WP ID {post.get('id')}")
             return post.get("id"), post.get("link")
         except Exception as e:
